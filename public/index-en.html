@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSimplifier - JavaScript Deobfuscation Tool</title>
+    <!-- Prism.js for syntax highlighting -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .container.expanded {
+            max-width: 95%;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+        
+        .main-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .main-layout.split-mode {
+            flex-direction: row;
+            align-items: flex-start;
+        }
+        
+        .main-layout.split-mode .left-panel {
+            flex: 0 0 45%;
+            max-width: 45%;
+        }
+        
+        .main-layout.split-mode .right-panel {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .view-toggle {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+        
+        .view-btn {
+            padding: 6px 12px;
+            border: 1px solid #4facfe;
+            background: white;
+            color: #4facfe;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+        
+        .view-btn.active {
+            background: #4facfe;
+            color: white;
+        }
+        
+        .view-btn:hover {
+            background: #e6f3ff;
+        }
+        
+        .view-btn.active:hover {
+            background: #0080fe;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .file-upload {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-upload input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-upload-label {
+            display: block;
+            padding: 20px;
+            border: 2px dashed #4facfe;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .file-upload-label:hover {
+            border-color: #00f2fe;
+            background: #f0f8ff;
+        }
+
+        .file-upload-label.dragover {
+            border-color: #00f2fe;
+            background: #e6f3ff;
+        }
+
+        .file-info {
+            margin-top: 10px;
+            padding: 10px;
+            background: #e8f5e8;
+            border-radius: 8px;
+            color: #2d5a2d;
+            display: none;
+        }
+
+        .model-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .model-section h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.2em;
+        }
+
+        .model-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+
+        .model-option {
+            padding: 10px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .model-option:hover {
+            border-color: #4facfe;
+            background: #f0f8ff;
+        }
+
+        .model-option.selected {
+            border-color: #4facfe;
+            background: #e6f3ff;
+        }
+
+        .model-option input[type="radio"] {
+            display: none;
+        }
+
+        .advanced-options {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .advanced-options h4 {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+        }
+
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .progress {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #e8f5e8;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e1e5e9;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .result {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            border-radius: 10px;
+        }
+
+        .result.success {
+            background: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+
+        .download-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn:hover {
+            background: #218838;
+            transform: translateY(-1px);
+        }
+
+        .features {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .features h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .features ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .features li {
+            padding: 8px 0;
+            color: #666;
+            position: relative;
+            padding-left: 25px;
+        }
+
+        .features li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .input-method-tabs {
+            display: flex;
+            border-bottom: 2px solid #e1e5e9;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            color: #4facfe;
+            border-bottom-color: #4facfe;
+            font-weight: 600;
+        }
+
+        .tab-btn:hover {
+            color: #4facfe;
+        }
+
+        .input-form {
+            display: none;
+        }
+
+        .input-form.active {
+            display: block;
+        }
+
+        .code-output {
+            margin-top: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 1px solid #e1e5e9;
+        }
+        
+        .code-output-header {
+            padding: 15px 20px;
+            background: #2d2d2d;
+            color: white;
+            border-radius: 10px 10px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .code-output-header h4 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .code-container {
+            position: relative;
+            max-height: 600px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background: #2d2d2d;
+            border-radius: 0 0 10px 10px;
+        }
+        
+        .code-container.fullscreen {
+            max-height: 80vh;
+        }
+        
+        .code-container pre {
+            margin: 0 !important;
+            padding: 20px !important;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            white-space: pre-wrap !important;
+            word-wrap: break-word !important;
+            overflow-wrap: break-word !important;
+        }
+        
+        .code-container code {
+            font-family: 'Fira Code', 'Consolas', 'Monaco', 'Courier New', monospace !important;
+            font-size: 13px !important;
+            line-height: 1.5 !important;
+            tab-size: 2 !important;
+            white-space: pre-wrap !important;
+            word-wrap: break-word !important;
+            word-break: break-word !important;
+        }
+        
+        .fullscreen-btn {
+            padding: 8px 16px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .fullscreen-btn:hover {
+            background: #5a6268;
+        }
+        
+        .split-view {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .input-panel, .output-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 1px solid #e1e5e9;
+        }
+        
+        .panel-header {
+            padding: 15px 20px;
+            background: #495057;
+            color: white;
+            border-radius: 10px 10px 0 0;
+            font-weight: 600;
+        }
+        
+        .panel-content {
+            padding: 20px;
+        }
+        
+        .panel-content textarea {
+            width: 100%;
+            min-height: 400px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            padding: 15px;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            resize: vertical;
+        }
+        
+        .line-numbers-rows {
+            border-right: 1px solid #4a4a4a !important;
+        }
+
+        .copy-btn {
+            padding: 8px 16px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .copy-btn:hover {
+            background: #218838;
+        }
+        
+        .copy-btn.copied {
+            background: #20c997;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .download-code-btn {
+            padding: 8px 16px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .download-code-btn:hover {
+            background: #0056b3;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="position: absolute; top: 20px; right: 20px;">
+                <a href="index.html" style="color: white; text-decoration: none; padding: 8px 16px; border: 1px solid rgba(255,255,255,0.3); border-radius: 20px; transition: all 0.3s ease;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='transparent'">Chinese</a>
+            </div>
+            <h1>JSimplifier</h1>
+            <p>JavaScript Deobfuscation and Simplification Tool</p>
+        </div>
+
+        <div class="content">
+            <!-- View Mode Toggle -->
+            <div class="view-toggle">
+                <button type="button" class="view-btn active" id="verticalViewBtn">
+                    📱 Vertical View
+                </button>
+                <button type="button" class="view-btn" id="splitViewBtn">
+                    🔀 Split View
+                </button>
+            </div>
+            
+            <div class="main-layout" id="mainLayout">
+                <div class="left-panel">
+            <!-- Input Method Selection -->
+            <div class="form-group">
+                <label>Select Input Method</label>
+                <div class="input-method-tabs">
+                    <button type="button" class="tab-btn active" data-tab="file">File Upload</button>
+                    <button type="button" class="tab-btn" data-tab="code">Code Input</button>
+                    <button type="button" class="tab-btn" data-tab="batch">Batch Processing</button>
+                </div>
+            </div>
+
+            <!-- File Upload Form -->
+            <form id="deobfuscateForm" enctype="multipart/form-data" class="input-form active" data-form="file">
+                <div class="form-group">
+                    <label for="file">Select JavaScript File</label>
+                    <div class="file-upload">
+                        <input type="file" id="file" name="file" accept=".js,.txt">
+                        <label for="file" class="file-upload-label">
+                            <div>Click to select file or drag and drop here</div>
+                            <div style="font-size: 14px; color: #666; margin-top: 5px;">
+                                Supports .js, .txt files or files without extension, max 10MB
+                            </div>
+                        </label>
+                    </div>
+                    <div class="file-info" id="fileInfo"></div>
+                </div>
+            </form>
+
+            <!-- Code Input Form -->
+            <form id="codeForm" class="input-form" data-form="code">
+                <div class="form-group">
+                    <label for="inputCode">Input JavaScript Code</label>
+                    <textarea id="inputCode" name="inputCode" rows="10" placeholder="Enter your obfuscated JavaScript code here..."></textarea>
+                </div>
+            </form>
+
+            <!-- Batch Processing Form -->
+            <form id="batchForm" enctype="multipart/form-data" class="input-form" data-form="batch">
+                <div class="form-group">
+                    <label for="batchFile">Select ZIP File</label>
+                    <div class="file-upload">
+                        <input type="file" id="batchFile" name="file" accept=".zip">
+                        <label for="batchFile" class="file-upload-label">
+                            <div>Click to select ZIP file or drag and drop here</div>
+                            <div style="font-size: 14px; color: #666; margin-top: 5px;">
+                                Supports ZIP files containing JavaScript files, max 50MB
+                            </div>
+                        </label>
+                    </div>
+                    <div class="file-info" id="batchFileInfo"></div>
+                    <div style="font-size: 12px; color: #666; margin-top: 8px; padding: 10px; background: #f0f8ff; border-left: 3px solid #4facfe; border-radius: 4px;">
+                        <strong>Batch Processing Info:</strong>Upload a ZIP file containing JavaScript files. The system will automatically extract and process all .js files, then return a ZIP file containing the deobfuscated files.
+                    </div>
+                </div>
+            </form>
+
+            <!-- Model Selection -->
+            <div class="form-group">
+                <label>Select Processing Model</label>
+                <div class="model-options">
+                    <label class="model-option" for="model-none">
+                        <input type="radio" id="model-none" name="model" value="none" checked>
+                        <div>Deobfuscation Only</div>
+                        <div style="font-size: 12px; color: #666;">No AI, fast processing</div>
+                    </label>
+                    <label class="model-option" for="model-openai">
+                        <input type="radio" id="model-openai" name="model" value="openai">
+                        <div>OpenAI GPT</div>
+                        <div style="font-size: 12px; color: #666;">Requires OpenAI API key</div>
+                    </label>
+                    <label class="model-option" for="model-gemini">
+                        <input type="radio" id="model-gemini" name="model" value="gemini">
+                        <div>Google Gemini</div>
+                        <div style="font-size: 12px; color: #666;">Requires Gemini API key</div>
+                    </label>
+                </div>
+                
+                <!-- Specific Model Selection -->
+                <div class="form-group" id="specificModelGroup" style="display: none;">
+                    <label for="specificModel">Select Specific Model</label>
+                    <select id="specificModel" name="specificModel" style="background: #f8f9fa;">
+                        <option value="">Loading models...</option>
+                    </select>
+                    
+                    <!-- Custom Model Input -->
+                    <div id="customModelGroup" style="display: none; margin-top: 10px;">
+                        <label for="customModel">Custom Model Name</label>
+                        <input type="text" id="customModel" name="customModel" placeholder="e.g.: gpt-4-turbo-instruct, gemini-ultra" style="margin-top: 5px;">
+                        <div style="font-size: 12px; color: #666; margin-top: 5px;" id="customModelHint">
+                            <!-- Dynamic custom model hint -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="selectedModelInfo" style="margin-top: 10px; padding: 8px; background: #f0f8ff; border: 1px solid #4facfe; border-radius: 4px; font-size: 14px;">
+                    <strong>Current Selection:</strong><span id="currentModelText">Deobfuscation</span>
+                </div>
+            </div>
+
+            <!-- API Key -->
+            <div class="form-group" id="apiKeyGroup" style="display: none;">
+                <label for="apiKey">API Key</label>
+                <input type="password" id="apiKey" name="apiKey" placeholder="Enter your API key">
+                <div style="font-size: 12px; color: #666; margin-top: 5px;" id="apiKeyHint">
+                    <!-- Dynamic API key hint -->
+                </div>
+            </div>
+
+            <!-- Advanced Options -->
+            <div class="advanced-options">
+                <h4>Advanced Options</h4>
+                    
+                    <div class="form-group" id="baseURLGroup" style="display: none;">
+                        <label for="baseURL">API Server Address</label>
+                        <input type="text" id="baseURL" name="baseURL" placeholder="API server address">
+                        <div style="font-size: 12px; color: #666; margin-top: 5px;" id="baseURLHint">
+                            <!-- Dynamic API server address hint -->
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contextSize">Context Window Size</label>
+                        <input type="number" id="contextSize" name="contextSize" value="1000" min="100" max="10000" placeholder="LLM context window size">
+                        <div style="font-size: 12px; color: #666; margin-top: 8px; padding: 10px; background: #f0f8ff; border-left: 3px solid #4facfe; border-radius: 4px;">
+                            <strong>Context Window Info:</strong>Controls how much code the AI model can process at once. Larger values allow more context understanding but take longer to process. Recommended: 1000-2000.
+                        </div>
+                    </div>
+
+                </div>
+
+            <button type="button" class="submit-btn" id="submitBtn">
+                Start Deobfuscation
+            </button>
+
+            <!-- Progress Display -->
+            <div class="progress" id="progress">
+                <div>Processing file...</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div id="progressText">Preparing...</div>
+            </div>
+
+            <!-- Result Display -->
+            <div class="result" id="result"></div>
+                </div>
+                
+                <div class="right-panel">
+            <!-- Code Output Area -->
+            <div class="code-output" id="codeOutput" style="display: none;">
+                <div class="code-output-header">
+                    <h4>✨ Deobfuscated Code</h4>
+                    <div class="action-buttons">
+                        <button type="button" class="copy-btn" id="copyBtn">
+                            <span>📋</span> Copy Code
+                        </button>
+                        <button type="button" class="download-code-btn" id="downloadBtn">
+                            <span>💾</span> Download
+                        </button>
+                        <button type="button" class="fullscreen-btn" id="fullscreenBtn">
+                            <span>⛶</span> <span id="fullscreenText">Expand</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="code-container" id="codeContainer">
+                    <pre class="line-numbers"><code class="language-javascript" id="outputCode"></code></pre>
+                </div>
+            </div>
+
+            <!-- Features -->
+            <div class="features">
+                <h3>Features</h3>
+                <ul>
+                    <li>AI-driven variable renaming (OpenAI GPT, Google Gemini)</li>
+                    <li>AST-level code transformation</li>
+                    <li>Control flow flattening removal</li>
+                    <li>Dead code elimination</li>
+                    <li>String decoding (AA/JJ encoding)</li>
+                    <li>Webpack bundle unpacking</li>
+                    <li>Legacy JScript conversion</li>
+                    <li>Code formatting and beautification</li>
+                </ul>
+            </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let selectedModel = 'none';
+        let models = {};
+        let currentInputMethod = 'file';
+
+        // Initialize after page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadModels();
+            setupEventListeners();
+        });
+
+        // Load model list
+        async function loadModels() {
+            try {
+                const response = await fetch('/api/models');
+                models = await response.json();
+                console.log('Loaded model list:', models);
+            } catch (error) {
+                console.error('Failed to load model list:', error);
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // View mode toggle
+            document.getElementById('verticalViewBtn').addEventListener('click', function() {
+                setViewMode('vertical');
+            });
+            
+            document.getElementById('splitViewBtn').addEventListener('click', function() {
+                setViewMode('split');
+            });
+            
+            // Tab switching
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', handleTabSwitch);
+            });
+
+            // File upload
+            const fileInput = document.getElementById('file');
+            const fileUploadLabel = document.querySelector('.file-upload-label');
+            const fileInfo = document.getElementById('fileInfo');
+
+            fileInput.addEventListener('change', handleFileSelect);
+            
+            // Drag and drop upload
+            fileUploadLabel.addEventListener('dragover', handleDragOver);
+            fileUploadLabel.addEventListener('dragleave', handleDragLeave);
+            fileUploadLabel.addEventListener('drop', handleDrop);
+
+            // Batch processing file upload
+            const batchFileInput = document.getElementById('batchFile');
+            const batchFileInfo = document.getElementById('batchFileInfo');
+
+            batchFileInput.addEventListener('change', handleBatchFileSelect);
+
+            // Model selection
+            document.querySelectorAll('input[name="model"]').forEach(radio => {
+                radio.addEventListener('change', handleModelChange);
+            });
+            
+            // Initialize model selection display
+            handleModelChange({ target: document.querySelector('input[name="model"]:checked') });
+
+            // Submit button
+            document.getElementById('submitBtn').addEventListener('click', handleSubmit);
+
+            // Copy button
+            document.getElementById('copyBtn').addEventListener('click', handleCopyCode);
+        }
+        
+        // Set view mode
+        function setViewMode(mode) {
+            const mainLayout = document.getElementById('mainLayout');
+            const verticalBtn = document.getElementById('verticalViewBtn');
+            const splitBtn = document.getElementById('splitViewBtn');
+            
+            if (mode === 'split') {
+                mainLayout.classList.add('split-mode');
+                verticalBtn.classList.remove('active');
+                splitBtn.classList.add('active');
+            } else {
+                mainLayout.classList.remove('split-mode');
+                verticalBtn.classList.add('active');
+                splitBtn.classList.remove('active');
+            }
+        }
+
+        // Handle tab switching
+        function handleTabSwitch(event) {
+            const tab = event.target.dataset.tab;
+            currentInputMethod = tab;
+
+            // Update tab state
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Update form display
+            document.querySelectorAll('.input-form').forEach(form => {
+                form.classList.remove('active');
+            });
+            document.querySelector(`[data-form="${tab}"]`).classList.add('active');
+
+            // Hide code output area
+            document.getElementById('codeOutput').style.display = 'none';
+        }
+
+        // Handle file selection
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                showFileInfo(file);
+            }
+        }
+
+        // Handle batch file selection
+        function handleBatchFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                showBatchFileInfo(file);
+            }
+        }
+
+        // Show file information
+        function showFileInfo(file) {
+            const fileInfo = document.getElementById('fileInfo');
+            const size = (file.size / 1024 / 1024).toFixed(2);
+            fileInfo.innerHTML = `
+                <strong>Selected file:</strong> ${file.name}<br>
+                <strong>File size:</strong> ${size} MB<br>
+                <strong>File type:</strong> ${file.type || 'application/javascript'}
+            `;
+            fileInfo.style.display = 'block';
+        }
+
+        // Show batch file information
+        function showBatchFileInfo(file) {
+            const fileInfo = document.getElementById('batchFileInfo');
+            const size = (file.size / 1024 / 1024).toFixed(2);
+            fileInfo.innerHTML = `
+                <strong>Selected ZIP file:</strong> ${file.name}<br>
+                <strong>File size:</strong> ${size} MB<br>
+                <strong>File type:</strong> ${file.type || 'application/zip'}
+            `;
+            fileInfo.style.display = 'block';
+        }
+
+        // Handle drag and drop
+        function handleDragOver(event) {
+            event.preventDefault();
+            event.currentTarget.classList.add('dragover');
+        }
+
+        function handleDragLeave(event) {
+            event.currentTarget.classList.remove('dragover');
+        }
+
+        function handleDrop(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('dragover');
+            
+            const files = event.dataTransfer.files;
+            if (files.length > 0) {
+                const fileInput = document.getElementById('file');
+                fileInput.files = files;
+                showFileInfo(files[0]);
+            }
+        }
+
+        // Handle model selection change
+        function handleModelChange(event) {
+            selectedModel = event.target.value;
+            const apiKeyGroup = document.getElementById('apiKeyGroup');
+            const baseURLGroup = document.getElementById('baseURLGroup');
+            const specificModelGroup = document.getElementById('specificModelGroup');
+            const apiKeyHint = document.getElementById('apiKeyHint');
+            const baseURLHint = document.getElementById('baseURLHint');
+            const baseURLInput = document.getElementById('baseURL');
+            const currentModelText = document.getElementById('currentModelText');
+            const specificModelSelect = document.getElementById('specificModel');
+            
+            // Update current selected model display
+            if (selectedModel === 'none') {
+                currentModelText.textContent = 'Deobfuscation';
+                apiKeyGroup.style.display = 'none';
+                baseURLGroup.style.display = 'none';
+                specificModelGroup.style.display = 'none';
+            } else {
+                apiKeyGroup.style.display = 'block';
+                baseURLGroup.style.display = 'block';
+                specificModelGroup.style.display = 'block';
+                
+                // Update specific model dropdown selection
+                updateSpecificModelOptions(selectedModel);
+                
+                if (selectedModel === 'openai') {
+                    currentModelText.textContent = 'OpenAI GPT';
+                    apiKeyHint.textContent = 'OpenAI API key, starts with "sk-"';
+                    baseURLHint.textContent = 'OpenAI API server address, default: https://api.openai.com/v1';
+                    baseURLInput.placeholder = 'https://api.openai.com/v1';
+                    baseURLInput.value = 'https://api.openai.com/v1';
+                } else if (selectedModel === 'gemini') {
+                    currentModelText.textContent = 'Google Gemini';
+                    apiKeyHint.textContent = 'Google Gemini API key, starts with "AIza"';
+                    baseURLHint.textContent = 'Gemini API server address, default: https://generativelanguage.googleapis.com/v1beta';
+                    baseURLInput.placeholder = 'https://generativelanguage.googleapis.com/v1beta';
+                    baseURLInput.value = 'https://generativelanguage.googleapis.com/v1beta';
+                }
+            }
+        }
+
+        // Update specific model options
+        function updateSpecificModelOptions(provider) {
+            const specificModelSelect = document.getElementById('specificModel');
+            const customModelGroup = document.getElementById('customModelGroup');
+            const customModelHint = document.getElementById('customModelHint');
+            const currentModelText = document.getElementById('currentModelText');
+            
+            // Clear existing options
+            specificModelSelect.innerHTML = '';
+            
+            if (models[provider] && models[provider].length > 0) {
+                models[provider].forEach(model => {
+                    const option = document.createElement('option');
+                    option.value = model.value;
+                    option.textContent = model.label;
+                    specificModelSelect.appendChild(option);
+                });
+                
+                // Select first option as default
+                if (specificModelSelect.options.length > 0) {
+                    specificModelSelect.selectedIndex = 0;
+                    const selectedOption = specificModelSelect.options[specificModelSelect.selectedIndex];
+                    currentModelText.textContent = `${provider === 'openai' ? 'OpenAI' : 'Google'} ${selectedOption.textContent}`;
+                    
+                    // Check if it's custom option
+                    if (selectedOption.value.includes('custom-')) {
+                        customModelGroup.style.display = 'block';
+                        if (provider === 'openai') {
+                            customModelHint.textContent = 'Enter any OpenAI model name, e.g. o1-pro, gpt-4-turbo-instruct, text-embeddings-ada-002';
+                        } else {
+                            customModelHint.textContent = 'Enter any Gemini model name starting with "gemini-", e.g. gemini-ultra';
+                        }
+                    } else {
+                        customModelGroup.style.display = 'none';
+                    }
+                }
+                
+                // Add selection event listener
+                specificModelSelect.addEventListener('change', function() {
+                    const selectedOption = this.options[this.selectedIndex];
+                    if (selectedOption.value && selectedOption.value.includes('custom-')) {
+                        customModelGroup.style.display = 'block';
+                        if (provider === 'openai') {
+                            customModelHint.textContent = 'Enter any OpenAI model name (o1-pro, gpt-*, embedding models, etc.)';
+                        } else {
+                            customModelHint.textContent = 'Enter any Gemini model name starting with "gemini-"';
+                        }
+                    } else {
+                        customModelGroup.style.display = 'none';
+                        if (selectedOption.value) {
+                            currentModelText.textContent = `${provider === 'openai' ? 'OpenAI' : 'Google'} ${selectedOption.textContent}`;
+                        }
+                    }
+                });
+                
+                // Add custom model input listener
+                const customModelInput = document.getElementById('customModel');
+                customModelInput.addEventListener('input', function() {
+                    if (this.value.trim()) {
+                        currentModelText.textContent = `${provider === 'openai' ? 'OpenAI' : 'Google'} ${this.value}`;
+                    } else {
+                        // If no input, show dropdown selection
+                        const selectedOption = specificModelSelect.options[specificModelSelect.selectedIndex];
+                        if (selectedOption.value) {
+                            currentModelText.textContent = `${provider === 'openai' ? 'OpenAI' : 'Google'} Custom Model`;
+                        }
+                    }
+                });
+            } else {
+                specificModelSelect.innerHTML = '<option value="">No models available</option>';
+            }
+        }
+
+        // Handle form submission
+        async function handleSubmit(event) {
+            event.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const progress = document.getElementById('progress');
+            const result = document.getElementById('result');
+
+            // Validate input
+            if (currentInputMethod === 'file') {
+                const fileInput = document.getElementById('file');
+                if (!fileInput.files[0]) {
+                    showResult('Please select a JavaScript file to process', 'error');
+                    return;
+                }
+            } else if (currentInputMethod === 'code') {
+                const codeInput = document.getElementById('inputCode');
+                if (!codeInput.value.trim()) {
+                    showResult('Please enter JavaScript code to process', 'error');
+                    return;
+                }
+            } else if (currentInputMethod === 'batch') {
+                const batchFileInput = document.getElementById('batchFile');
+                if (!batchFileInput.files[0]) {
+                    showResult('Please select a ZIP file to process', 'error');
+                    return;
+                }
+            }
+
+            // Get selected specific model
+            const specificModelSelect = document.getElementById('specificModel');
+            const customModelInput = document.getElementById('customModel');
+            let actualModel;
+            
+            if (selectedModel === 'none') {
+                actualModel = 'none';
+            } else if (selectedModel !== 'none') {
+                if (!specificModelSelect.value) {
+                    showResult('Please select a specific AI model', 'error');
+                    return;
+                }
+                
+                // Check if it's custom model
+                if (specificModelSelect.value.includes('custom-')) {
+                    if (!customModelInput.value.trim()) {
+                        showResult('When selecting custom model, please enter model name in the input field above', 'error');
+                        return;
+                    }
+                    actualModel = customModelInput.value.trim();
+                } else {
+                    actualModel = specificModelSelect.value;
+                }
+            }
+
+            if (selectedModel !== 'none' && !document.getElementById('apiKey').value) {
+                showResult('API key is required when using AI models', 'error');
+                return;
+            }
+
+            if (selectedModel !== 'none' && !document.getElementById('baseURL').value) {
+                showResult('API server address is required when using AI models', 'error');
+                return;
+            }
+
+            // Show progress
+            submitBtn.disabled = true;
+            progress.style.display = 'block';
+            result.style.display = 'none';
+            document.getElementById('codeOutput').style.display = 'none';
+            
+            // Show current selected model
+            let modelText = 'Deobfuscation';
+            if (selectedModel !== 'none') {
+                if (specificModelSelect.value.includes('custom-')) {
+                    modelText = customModelInput.value || 'Custom Model';
+                } else {
+                    const selectedOption = specificModelSelect.options[specificModelSelect.selectedIndex];
+                    modelText = selectedOption ? selectedOption.textContent : actualModel;
+                }
+            }
+            updateProgress(10, `Preparing... (using ${modelText})`);
+
+            try {
+                let response;
+                
+                if (currentInputMethod === 'file') {
+                    // File upload processing
+                    const formData = new FormData();
+                    formData.append('file', document.getElementById('file').files[0]);
+                    formData.append('model', selectedModel);  // Provider type
+                    formData.append('actualModel', actualModel);  // Specific model
+                    formData.append('apiKey', document.getElementById('apiKey').value);
+                    formData.append('baseURL', document.getElementById('baseURL').value);
+                    formData.append('contextSize', document.getElementById('contextSize').value);
+                    formData.append('verbose', 'false');
+
+                    updateProgress(20, 'Uploading file...');
+                    
+                    response = await fetch('/api/deobfuscate', {
+                        method: 'POST',
+                        body: formData
+                    });
+                } else if (currentInputMethod === 'code') {
+                    // Code input processing
+                    const codeData = {
+                        code: document.getElementById('inputCode').value,
+                        model: selectedModel,  // Provider type
+                        actualModel: actualModel,  // Specific model
+                        apiKey: document.getElementById('apiKey').value,
+                        baseURL: document.getElementById('baseURL').value,
+                        contextSize: parseInt(document.getElementById('contextSize').value),
+                        verbose: false
+                    };
+
+                    updateProgress(20, 'Processing code...');
+                    
+                    response = await fetch('/api/deobfuscate-code', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(codeData)
+                    });
+                } else if (currentInputMethod === 'batch') {
+                    // Batch processing
+                    const formData = new FormData();
+                    formData.append('file', document.getElementById('batchFile').files[0]);
+                    formData.append('model', selectedModel);  // Provider type
+                    formData.append('actualModel', actualModel);  // Specific model
+                    formData.append('apiKey', document.getElementById('apiKey').value);
+                    formData.append('baseURL', document.getElementById('baseURL').value);
+                    formData.append('contextSize', document.getElementById('contextSize').value);
+                    formData.append('verbose', 'false');
+
+                    updateProgress(20, 'Uploading ZIP file...');
+                    
+                    response = await fetch('/api/batch-deobfuscate', {
+                        method: 'POST',
+                        body: formData
+                    });
+                }
+
+                updateProgress(50, 'Processing...');
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('API response:', data);
+
+                if (data.success) {
+                    updateProgress(100, 'Processing complete!');
+                    
+                    if (currentInputMethod === 'file') {
+                        if (data.isZip) {
+                            showResult(`
+                                <strong>Processing successful!</strong><br>
+                                Original file: ${data.originalName}<br>
+                                Generated ${data.fileCount} files, packaged as ZIP<br>
+                                Output file: ${data.outputName}<br>
+                                <a href="${data.downloadUrl}" class="download-btn" download>Download ZIP Result</a>
+                            `, 'success');
+                        } else {
+                            showResult(`
+                                <strong>Processing successful!</strong><br>
+                                Original file: ${data.originalName}<br>
+                                Output file: ${data.outputName}<br>
+                                <a href="${data.downloadUrl}" class="download-btn" download>Download Result</a>
+                            `, 'success');
+                        }
+                    } else if (currentInputMethod === 'code') {
+                        if (data.isZip) {
+                            showResult(`
+                                <strong>Processing successful!</strong><br>
+                                Generated ${data.fileCount} files, packaged as ZIP<br>
+                                Output file: ${data.outputName}<br>
+                                <a href="${data.downloadUrl}" class="download-btn" download>Download ZIP Result</a>
+                            `, 'success');
+                        } else {
+                            showResult('<strong>Processing successful!</strong>', 'success');
+                            showCodeOutput(data.outputCode);
+                        }
+                    } else if (currentInputMethod === 'batch') {
+                        showResult(`
+                            <strong>Batch processing successful!</strong><br>
+                            Successfully processed: ${data.processedCount}/${data.totalCount} files<br>
+                            <a href="${data.downloadUrl}" class="download-btn" download>Download ZIP Result</a>
+                        `, 'success');
+                    }
+                } else {
+                    throw new Error(data.error || 'Processing failed');
+                }
+            } catch (error) {
+                console.error('Processing failed:', error);
+                showResult(`<strong>Processing failed:</strong><br>${error.message}`, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                setTimeout(() => {
+                    progress.style.display = 'none';
+                }, 2000);
+            }
+        }
+
+        // Update progress
+        function updateProgress(percent, text) {
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            
+            progressFill.style.width = percent + '%';
+            progressText.textContent = text;
+        }
+
+        // Show result
+        function showResult(message, type) {
+            const result = document.getElementById('result');
+            result.innerHTML = message;
+            result.className = `result ${type}`;
+            result.style.display = 'block';
+        }
+
+        // Show code output
+        function showCodeOutput(code) {
+            const codeOutput = document.getElementById('codeOutput');
+            const outputCode = document.getElementById('outputCode');
+            outputCode.textContent = code;
+            codeOutput.style.display = 'block';
+            
+            // Apply syntax highlighting
+            if (typeof Prism !== 'undefined') {
+                Prism.highlightElement(outputCode);
+            }
+        }
+
+        // Copy code
+        function handleCopyCode() {
+            const outputCode = document.getElementById('outputCode');
+            const code = outputCode.textContent;
+            
+            // Use modern Clipboard API
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code).then(() => {
+                    const copyBtn = document.getElementById('copyBtn');
+                    const originalHTML = copyBtn.innerHTML;
+                    copyBtn.innerHTML = '<span>✓</span> Copied!';
+                    copyBtn.classList.add('copied');
+                    
+                    setTimeout(() => {
+                        copyBtn.innerHTML = originalHTML;
+                        copyBtn.classList.remove('copied');
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Copy failed:', err);
+                    alert('Copy failed, please manually select and copy the code');
+                });
+            } else {
+                // Fallback solution
+                const textarea = document.createElement('textarea');
+                textarea.value = code;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                
+                try {
+                    document.execCommand('copy');
+                    const copyBtn = document.getElementById('copyBtn');
+                    const originalHTML = copyBtn.innerHTML;
+                    copyBtn.innerHTML = '<span>✓</span> Copied!';
+                    copyBtn.classList.add('copied');
+                    
+                    setTimeout(() => {
+                        copyBtn.innerHTML = originalHTML;
+                        copyBtn.classList.remove('copied');
+                    }, 2000);
+                } catch (err) {
+                    console.error('Copy failed:', err);
+                    alert('Copy failed, please manually select and copy the code');
+                } finally {
+                    document.body.removeChild(textarea);
+                }
+            }
+        }
+        
+        // Download code
+        document.addEventListener('DOMContentLoaded', function() {
+            const downloadBtn = document.getElementById('downloadBtn');
+            if (downloadBtn) {
+                downloadBtn.addEventListener('click', function() {
+                    const outputCode = document.getElementById('outputCode');
+                    const code = outputCode.textContent;
+                    
+                    const blob = new Blob([code], { type: 'text/javascript' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'deobfuscated.js';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                });
+            }
+            
+            // Fullscreen/expand functionality
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            if (fullscreenBtn) {
+                let isExpanded = false;
+                fullscreenBtn.addEventListener('click', function() {
+                    const container = document.querySelector('.container');
+                    const codeContainer = document.getElementById('codeContainer');
+                    const fullscreenText = document.getElementById('fullscreenText');
+                    
+                    isExpanded = !isExpanded;
+                    
+                    if (isExpanded) {
+                        container.classList.add('expanded');
+                        codeContainer.classList.add('fullscreen');
+                        fullscreenText.textContent = 'Collapse';
+                    } else {
+                        container.classList.remove('expanded');
+                        codeContainer.classList.remove('fullscreen');
+                        fullscreenText.textContent = 'Expand';
+                    }
+                });
+            }
+        });
+    </script>
+    
+    <!-- Prism.js for syntax highlighting -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.css" rel="stylesheet" />
+</body>
+</html>

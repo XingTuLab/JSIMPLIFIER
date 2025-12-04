@@ -1,0 +1,32 @@
+{
+    "presets": [
+      [
+        "@babel/preset-env",
+        {
+          "targets": {
+            "esmodules": false // Make code backward compatible, don't use ES6 modules
+          }
+        },
+        "@babel/preset-react" 
+      ]
+    ]
+  }
+// {
+//   "presets": [
+//     [
+//       "@babel/preset-env",
+//       "@babel/preset-react",
+//       {
+//         "targets": {
+//           "browsers": [
+//             "> 0.1%",
+//             "not dead",
+//             "not ie 11"
+//           ]
+//         },
+//         "modules": false // Use ES6 modules
+//       }
+//     ]
+//   ],
+//   "plugins": ["transform-object-rest-spread"]
+// }
