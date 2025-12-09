@@ -3,9 +3,6 @@
 
 JSimplifier is a powerful tool that uses large language models (LLMs) and advanced AST transformations to deobfuscate, unminify, and simplify JavaScript code.
 
-**For artifact evaluation**: 
-1. Start with the [Installation](#installation) section to set up dependencies
-2. Then follow the [Evaluation Workflow](#evaluation-workflow) section for step-by-step evaluation instructions
 
 ## Installation
 
