@@ -3,8 +3,46 @@
 
 JSimplifier is a powerful tool that uses large language models (LLMs) and advanced AST transformations to deobfuscate, unminify, and simplify JavaScript code.
 
+## 📄 Research Paper
 
-## Installation
+This tool is based on the research paper:
+
+**"From Obfuscated to Obvious: A Comprehensive JavaScript Deobfuscation Tool for Security Analysis"**  
+*Dongchao Zhou, Lingyun Ying, Huajun Chai, Dongbin Wang*  
+Network and Distributed System Security (NDSS) Symposium 2026
+
+- 📖 Paper DOI: [10.14722/ndss.2026.242198](https://dx.doi.org/10.14722/ndss.2026.242198)
+- 🔬 Artifact: [Zenodo DOI 10.5281/zenodo.17531662](https://doi.org/10.5281/zenodo.17531662)
+
+### Key Features
+
+- **Comprehensive Coverage**: Handles all 20 categorized JavaScript obfuscation techniques
+- **Multi-Stage Pipeline**: Combines preprocessing, AST-based static analysis, dynamic execution tracing, and LLM-enhanced identifier renaming
+- **High Performance**: 
+  - 100% processing capability across all obfuscation techniques
+  - 88.2% code complexity reduction
+  - Over 4-fold readability improvement validated by multiple LLMs
+- **Large-Scale Dataset**: Evaluated on 44,421 real-world samples (23,212 malicious + 21,209 benign)
+
+### Citation
+
+If you use JSimplifier in your research, please cite:
+
+```bibtex
+@inproceedings{xxx,
+  title={From Obfuscated to Obvious: A Comprehensive JavaScript Deobfuscation Tool for Security Analysis},
+  author={Zhou, Dongchao and Ying, Lingyun and Chai, Huajun and Wang, Dongbin},
+  booktitle={Network and Distributed System Security (NDSS) Symposium},
+  year={2026},
+  doi={10.14722/ndss.2026.242198}
+}
+```
+
+**For artifact evaluation**: 
+1. Start with the [Installation](#installation) section to set up dependencies
+2. Then follow the [Evaluation Workflow](#evaluation-workflow) section for step-by-step evaluation instructions
+
+## 📦 Installation
 
 ### Prerequisites
 - Node.js >= 20
@@ -21,7 +59,7 @@ npm install
 pip install -r requirements.txt
 ```
 
-## Usage
+## 💻 Usage
 
 ### Command Line Interface
 
@@ -76,7 +114,7 @@ The web server will start on `http://localhost:3000` (or the port specified by `
 - File upload and download
 - Direct code input support
 
-## Configuration
+## ⚙️ Configuration
 
 ### Environment Variables
 
@@ -85,6 +123,6 @@ The web server will start on `http://localhost:3000` (or the port specified by `
 - `BASE_URL`: Custom OpenAI API base URL
 - `PORT`: Web server port (default: 3000)
 
-## License
+## 📜 License
 
 see LICENSE file for details.
