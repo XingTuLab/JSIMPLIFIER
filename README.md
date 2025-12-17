@@ -38,10 +38,6 @@ If you use JSimplifier in your research, please cite:
 }
 ```
 
-**For artifact evaluation**: 
-1. Start with the [Installation](#installation) section to set up dependencies
-2. Then follow the [Evaluation Workflow](#evaluation-workflow) section for step-by-step evaluation instructions
-
 ## 📦 Installation
 
 ### Prerequisites
