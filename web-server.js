@@ -512,7 +512,8 @@ async function runDeobfuscate(inputFile, options) {
     
     const child = spawn(command, args, {
       stdio: 'inherit',
-      cwd: __dirname
+      cwd: __dirname,
+      shell: true
     });
 
     child.on('close', (code) => {
